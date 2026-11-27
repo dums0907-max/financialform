@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Financial Forms Management</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="bubble-layer" aria-hidden="true">
+      <span class="bubble bubble-one"></span>
+      <span class="bubble bubble-two"></span>
+      <span class="bubble bubble-three"></span>
+      <span class="bubble bubble-four"></span>
+      <span class="bubble bubble-five"></span>
+      <span class="bubble bubble-six"></span>
+      <span class="bubble bubble-seven"></span>
+      <span class="bubble bubble-eight"></span>
+    </div>
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="/images/logo.png" alt="Financial Forms System logo">
+        <div><strong>FinForms</strong><small>Management System</small></div>
+      </div>
+      <nav>
+        <a class="active" href="#dashboard" data-view="dashboard"
+          ><span class="nav-icon" aria-hidden="true">▦</span
+          ><span class="nav-link-label">Dashboard</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#documents" data-view="documents"
+          ><span class="nav-icon" aria-hidden="true">▤</span
+          ><span class="nav-link-label">Saved Documents</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#reports" data-view="reports"
+          ><span class="nav-icon" aria-hidden="true">↗</span
+          ><span class="nav-link-label">Reports</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <p class="nav-label">ACCOUNTING FORMS</p>
+        <a href="#purchase-order" data-form="purchase-order"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Purchase Order</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#purchase-request" data-form="purchase-request"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Purchase Request</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#supplies-ledger-card" data-form="supplies-ledger-card"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Supplies Ledger Card</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#stock-card" data-form="stock-card"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Stock Card</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#liquidation-report" data-form="liquidation-report"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Liquidation Report</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#general-ledger" data-form="general-ledger"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">General Ledger</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#journal-entry-voucher" data-form="journal-entry-voucher"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Journal Entry Voucher</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#subsidiary-ledger" data-form="subsidiary-ledger"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Subsidiary Ledger</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+        <a href="#disbursement-voucher" data-form="disbursement-voucher"
+          ><span class="nav-icon" aria-hidden="true">＋</span
+          ><span class="nav-link-label">Disbursement Voucher</span
+          ><span class="nav-chevron" aria-hidden="true">›</span></a
+        >
+      </nav>
+      <div class="sidebar-foot">All 9 provided forms</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="organization-logos" aria-label="Institution and department logos">
+            <img src="/images/logo.png" alt="Agusan del Sur State College of Agriculture and Technology logo">
+            <img src="/images/ccis.png" alt="College of Computing and Information Sciences logo">
+          </div>
+          <span class="eyebrow">FINANCIAL OPERATIONS</span>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <span class="local-tag">Local workspace</span>
+      </header>
+      <section id="dashboardView" class="view">
+        <div class="welcome">
+          <span class="shooting-star shooting-star-one" aria-hidden="true"></span>
+          <span class="shooting-star shooting-star-two" aria-hidden="true"></span>
+          <span class="shooting-star shooting-star-three" aria-hidden="true"></span>
+          <span class="welcome-orb welcome-orb-one" aria-hidden="true"></span>
+          <span class="welcome-orb welcome-orb-two" aria-hidden="true"></span>
+          <div class="welcome-copy">
+            <span class="eyebrow light">DOCUMENT WORKSPACE</span>
+            <h2>Accounting forms, organized.</h2>
+            <p>
+              Create and manage your digital accounting documents in one place.
+            </p>
+          </div>
+          <div class="welcome-icon">▤</div>
+        </div>
+        <div class="stats">
+          <article class="stat" data-trend="documents">
+            <div class="stat-heading"><span>Saved documents</span><span class="stat-icon" aria-hidden="true">▤</span></div>
+            <strong id="totalDocs">0</strong>
+            <small>Across all available forms</small>
+            <svg class="stat-sparkline" viewBox="0 0 280 70" role="img" aria-label="Monthly saved documents trend">
+              <path class="stat-sparkline-area"></path>
+              <path class="stat-sparkline-line"></path>
+            </svg>
+          </article>
+          <article class="stat" data-trend="ledgers">
+            <div class="stat-heading"><span>Subsidiary ledgers</span><span class="stat-icon" aria-hidden="true">▥</span></div>
+            <strong id="ledgerCount">0</strong>
+            <small><span id="ledgerShare">0%</span> of saved forms</small>
+            <svg class="stat-sparkline" viewBox="0 0 280 70" role="img" aria-label="Monthly subsidiary ledgers trend">
+              <path class="stat-sparkline-area"></path>
+              <path class="stat-sparkline-line"></path>
+            </svg>
+          </article>
+          <article class="stat" data-trend="vouchers">
+            <div class="stat-heading"><span>Disbursement vouchers</span><span class="stat-icon" aria-hidden="true">▧</span></div>
+            <strong id="voucherCount">0</strong>
+            <small><span id="voucherShare">0%</span> of saved forms</small>
+            <svg class="stat-sparkline" viewBox="0 0 280 70" role="img" aria-label="Monthly disbursement vouchers trend">
+              <path class="stat-sparkline-area"></path>
+              <path class="stat-sparkline-line"></path>
+            </svg>
+          </article>
+          <article class="stat" data-trend="disbursement">
+            <div class="stat-heading"><span>Disbursement total</span><span class="stat-icon" aria-hidden="true">₱</span></div>
+            <strong id="disbursementTotal">₱0.00</strong>
+            <small>Avg. <span id="averageVoucher">₱0.00</span> per voucher</small>
+            <svg class="stat-sparkline" viewBox="0 0 280 70" role="img" aria-label="Monthly disbursement amount trend">
+              <path class="stat-sparkline-area"></path>
+              <path class="stat-sparkline-line"></path>
+            </svg>
+          </article>
+          <article class="stat" data-trend="ledger-debit">
+            <div class="stat-heading"><span>Ledger debit total</span><span class="stat-icon" aria-hidden="true">↗</span></div>
+            <strong id="ledgerDebitTotal">₱0.00</strong>
+            <small>Avg. <span id="averageLedgerDebit">₱0.00</span> per ledger</small>
+            <svg class="stat-sparkline" viewBox="0 0 280 70" role="img" aria-label="Monthly ledger debit trend">
+              <path class="stat-sparkline-area"></path>
+              <path class="stat-sparkline-line"></path>
+            </svg>
+          </article>
+          <article class="stat" data-trend="database" data-connection="checking">
+            <div class="stat-heading"><span>Database status</span><span class="stat-icon" aria-hidden="true">●</span></div>
+            <strong id="dbStatus">Checking…</strong>
+            <small>Local MariaDB connection</small>
+            <span class="stat-status-indicator" aria-hidden="true"></span>
+          </article>
+        </div>
+        <div class="analytics-grid">
+          <article class="analytics-card">
+            <div class="analytics-heading">
+              <div>
+                <h2>Monthly voucher amount due</h2>
+                <p>Total disbursement voucher amount due by month</p>
+              </div>
+              <span id="monthlyPeriod" class="chart-period"></span>
+            </div>
+            <div id="monthlyChart" class="chart-area" aria-live="polite">
+              Loading analytics…
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-line"></i>Voucher amount due</span>
+            </div>
+          </article>
+          <article class="analytics-card">
+            <div class="analytics-heading">
+              <div>
+                <h2>Document mix</h2>
+                <p>Saved forms by type</p>
+              </div>
+            </div>
+            <div class="donut-layout">
+              <div id="documentMixChart" class="donut-chart" role="img" aria-label="Document mix chart">
+                <div class="donut-center">
+                  <strong id="mixTotal">0</strong>
+                  <span>Total Forms</span>
+                </div>
+              </div>
+              <div class="mix-legend">
+                <div><i class="legend-dot ledger"></i><span>Subsidiary Ledger</span><strong id="mixLedger">0</strong><small id="mixLedgerShare">0%</small></div>
+                <div><i class="legend-dot voucher"></i><span>Disbursement Voucher</span><strong id="mixVoucher">0</strong><small id="mixVoucherShare">0%</small></div>
+                <div><i class="legend-dot other"></i><span>Other forms</span><strong id="mixOther">0</strong><small id="mixOtherShare">0%</small></div>
+                <div class="status-summary"><span>Draft</span><strong id="draftCount">0</strong></div>
+                <div class="status-summary"><span>For Review</span><strong id="forReviewCount">0</strong></div>
+                <div class="status-summary"><span>Approved</span><strong id="approvedCount">0</strong></div>
+                <div class="status-summary"><span>Completed</span><strong id="completedCount">0</strong></div>
+                <div class="status-summary"><span>Archived</span><strong id="archivedCount">0</strong></div>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="section-head">
+          <div>
+            <h2>Available forms</h2>
+            <p>Select a template to create a document.</p>
+          </div>
+        </div>
+        <div class="form-cards">
+          <article class="form-card" data-form="purchase-order">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 61</span>
+            <h3>Purchase Order</h3>
+            <p>Prepare supplier orders, delivery terms, item costs, and approvals.</p>
+            <button class="primary" data-form="purchase-order">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="purchase-request">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 60</span>
+            <h3>Purchase Request</h3>
+            <p>Request items with quantities, estimated costs, purpose, and approvals.</p>
+            <button class="primary" data-form="purchase-request">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="supplies-ledger-card">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 57</span>
+            <h3>Supplies Ledger Card</h3>
+            <p>Track supplies received, issued, and remaining balances.</p>
+            <button class="primary" data-form="supplies-ledger-card">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="stock-card">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 58</span>
+            <h3>Stock Card</h3>
+            <p>Record stock receipts, issues by office, and balance quantities.</p>
+            <button class="primary" data-form="stock-card">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="liquidation-report">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 44</span>
+            <h3>Liquidation Report</h3>
+            <p>List expenses, reconcile cash advances, and record certifications.</p>
+            <button class="primary" data-form="liquidation-report">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="general-ledger">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 5</span>
+            <h3>General Ledger</h3>
+            <p>Track account debits, credits, and running balances.</p>
+            <button class="primary" data-form="general-ledger">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="journal-entry-voucher">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 36</span>
+            <h3>Journal Entry Voucher</h3>
+            <p>Record accounting entries and preparation certifications.</p>
+            <button class="primary" data-form="journal-entry-voucher">Open form <span>→</span></button>
+          </article>
+          <article class="form-card" data-form="subsidiary-ledger">
+            <div class="card-icon">▤</div>
+            <span class="form-number">APPENDIX 6</span>
+            <h3>Subsidiary Ledger</h3>
+            <p>
+              Record account transactions with debit, credit, and running
+              balance.
+            </p>
+            <button class="primary" data-form="subsidiary-ledger">
+              Open form <span>→</span>
+            </button>
+          </article>
+          <article class="form-card" data-form="disbursement-voucher">
+            <div class="card-icon">▧</div>
+            <span class="form-number">APPENDIX 32</span>
+            <h3>Disbursement Voucher</h3>
+            <p>
+              Prepare payment details, particulars, accounting entry, and
+              certification areas.
+            </p>
+            <button class="primary" data-form="disbursement-voucher">
+              Open form <span>→</span>
+            </button>
+          </article>
+        </div>
+        <div class="section-head">
+          <div>
+            <h2>Recently saved</h2>
+            <p>Your latest documents.</p>
+          </div>
+          <button class="text-button" data-view="documents">View all →</button>
+        </div>
+        <div id="recentList" class="document-list">
+          <div class="empty">No documents saved yet.</div>
+        </div>
+      </section>
+      <section id="documentsView" class="view hidden">
+        <div class="toolbar">
+          <input
+            id="searchDocs"
+            placeholder="Search document number, entity, or date…"
+          /><select id="filterType">
+            <option value="">All forms</option>
+            <option value="purchase-order">Purchase Order</option>
+            <option value="purchase-request">Purchase Request</option>
+            <option value="supplies-ledger-card">Supplies Ledger Card</option>
+            <option value="stock-card">Stock Card</option>
+            <option value="liquidation-report">Liquidation Report</option>
+            <option value="general-ledger">General Ledger</option>
+            <option value="journal-entry-voucher">Journal Entry Voucher</option>
+            <option value="subsidiary-ledger">Subsidiary Ledger</option>
+            <option value="disbursement-voucher">Disbursement Voucher</option>
+          </select>
+          <select id="statusFilter" aria-label="Filter by document status">
+            <option value="">All statuses</option>
+            <option value="Draft">Draft</option>
+            <option value="For Review">For Review</option>
+            <option value="Approved">Approved</option>
+            <option value="Completed">Completed</option>
+            <option value="Archived">Archived</option>
+          </select>
+        </div>
+        <div id="allDocuments" class="document-list"></div>
+      </section>
+      <section id="reportsView" class="view hidden">
+        <div class="section-head">
+          <div>
+            <h2>Document reports</h2>
+            <p>Filter saved documents and export a CSV summary.</p>
+          </div>
+        </div>
+        <div class="toolbar report-filters">
+          <label>From <input id="reportFrom" type="date" /></label>
+          <label>To <input id="reportTo" type="date" /></label>
+          <select id="reportType" aria-label="Report form type">
+            <option value="">All forms</option>
+            <option value="purchase-order">Purchase Order</option>
+            <option value="purchase-request">Purchase Request</option>
+            <option value="supplies-ledger-card">Supplies Ledger Card</option>
+            <option value="stock-card">Stock Card</option>
+            <option value="liquidation-report">Liquidation Report</option>
+            <option value="general-ledger">General Ledger</option>
+            <option value="journal-entry-voucher">Journal Entry Voucher</option>
+            <option value="subsidiary-ledger">Subsidiary Ledger</option>
+            <option value="disbursement-voucher">Disbursement Voucher</option>
+          </select>
+          <select id="reportStatus" aria-label="Report document status">
+            <option value="">All statuses</option>
+            <option value="Draft">Draft</option>
+            <option value="For Review">For Review</option>
+            <option value="Approved">Approved</option>
+            <option value="Completed">Completed</option>
+            <option value="Archived">Archived</option>
+          </select>
+          <button class="primary" id="runReport">Generate report</button>
+          <button class="secondary" id="exportReport" disabled>Export CSV</button>
+        </div>
+        <div class="report-summary">
+          <div>Documents<strong id="reportCount">0</strong></div>
+          <div>Disbursement total<strong id="reportDisbursementTotal">₱0.00</strong></div>
+          <div>Ledger debit total<strong id="reportLedgerTotal">₱0.00</strong></div>
+        </div>
+        <p id="reportMessage" class="report-message" aria-live="polite"></p>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr><th>Date</th><th>Form</th><th>Document No.</th><th>Entity</th><th>Status</th><th>Amount</th><th>Ledger Debit</th></tr>
+            </thead>
+            <tbody id="reportRows"><tr><td colspan="7">Generate a report to view matching documents.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="editorView" class="view hidden">
+        <div class="editor-toolbar">
+          <button class="secondary" id="backBtn">← Back</button>
+          <div class="editor-actions">
+            <button class="secondary" id="printBtn">Print</button>
+            <button class="secondary" id="pdfBtn">Save as PDF</button
+            ><button class="primary" id="saveBtn">Save document</button>
+          </div>
+        </div>
+        <div id="formMount"></div>
+      </section>
+    </main>
+    <dialog id="historyDialog" class="history-dialog" aria-labelledby="historyTitle">
+      <div class="history-dialog-head">
+        <div><h2 id="historyTitle">Document history</h2><p id="historyDocumentLabel"></p></div>
+        <button class="secondary" id="closeHistory">Close</button>
+      </div>
+      <div id="historyEntries" class="history-entries"></div>
+    </dialog>
+    <div id="toast" class="toast"></div>
+    <script src="js/app.js"></script>
+  </body>
+</html>
