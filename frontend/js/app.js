@@ -178,7 +178,18 @@ function updatePrintPageStyle(size,orientation) {
     printPageStyle.id='printPageSettings';
     document.head.appendChild(printPageStyle);
   }
-  printPageStyle.textContent=`@page { size: ${size} ${orientation}; margin: 12mm; }`;
+  const mm={A0:[841,1189],A1:[594,841],A2:[420,594],A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],Letter:[215.9,279.4],Legal:[215.9,355.6],Tabloid:[279.4,431.8],Executive:[184.2,266.7]}[size]||[210,297];
+  const [pw,ph]=orientation==='landscape'?[mm[1],mm[0]]:mm;
+  const margin=12, usableW=pw-margin*2, usableH=ph-margin*2;
+  let formW=Math.min(usableW,(usableH-2)/DV_RATIO);
+  if(formW<150)formW=Math.min(usableW,(usableH-2)/(DV_RATIO+0.17)); // narrow pages need more height per width
+  formW=Math.max(40,formW).toFixed(1);
+  const fontPt=(formW/186*8.6).toFixed(2);
+  const jevW=Math.max(40,Math.min(usableW,190)).toFixed(1);
+  const jevPt=(jevW/186*10).toFixed(2);
+  const slW=Math.max(40,Math.min(usableW,(usableH-2)/1.52,190)).toFixed(1);
+  const slPt=(slW/186*10).toFixed(2);
+  printPageStyle.textContent=`@page { size: ${size} ${orientation}; margin: ${margin}mm; } @media print { .dvx-sheet .dvx { width: ${formW}mm !important; font-size: ${fontPt}pt !important; } .dvx-sheet .jevx { width: ${jevW}mm !important; font-size: ${jevPt}pt !important; } .dvx-sheet .slx { width: ${slW}mm !important; font-size: ${slPt}pt !important; } }`;
 }
 function openPrintDialog(saveAsPdf) {
   const originalTitle=document.title;
@@ -200,7 +211,7 @@ function openPrintDialog(saveAsPdf) {
   fallbackTimer=setTimeout(restorePrintState,60000);
 }
 function subsidiaryBody(p) {
-  const rows = p.rows?.length ? p.rows : Array.from({length:42},()=>({date:'',particulars:'',ref:'',debit:'',credit:'',balance:''}));
+  const rows = p.rows?.length ? p.rows : Array.from({length:28},()=>({date:'',particulars:'',ref:'',debit:'',credit:'',balance:''}));
   return `<table class="paper-table ledger-table" id="entriesTable" data-table-key="rows" data-calculate-balance="true">
     <thead><tr><th rowspan="2">Date</th><th rowspan="2">Particulars</th><th rowspan="2">Ref.</th><th colspan="3">Amount</th><th class="remove-col no-print" rowspan="2"></th></tr>
     <tr><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
@@ -227,6 +238,8 @@ function disbursementBody(p) {
    <div>${field('TIN/Employee No.:','tinEmployeeNo',p.tinEmployeeNo||'')}</div>
    <div>${field('ORS/BURS No.:','orsBursNo',p.orsBursNo||'')}</div>
    <div class="full">${field('Address:','address',p.address||'')}</div>
+   <div>${formField(p,'Fund Source Code:','fundSourceCode')}</div>
+   <div>${formField(p,'Organizational Code:','organizationalCode')}</div>
  </div>
  <table class="paper-table dv-table" id="entriesTable" data-table-key="items">
    <thead><tr><th>Particulars</th><th>Responsibility<br>Center</th><th>MFO/PAP</th><th>Amount</th><th class="remove-col no-print"></th></tr></thead>
@@ -242,7 +255,7 @@ function disbursementBody(p) {
  <button class="add-row no-print" id="addRow" data-add-table="items">+ Add particulars row</button>
  <p class="paper-note"><strong>A. Certified:</strong> Expenses/Cash Advance necessary, lawful and incurred under my direct supervision.</p>
  <div class="signature-block">
-   <div class="signature-line">${formField(p,'Signature:','supervisorSignature')}${formField(p,'Printed Name and Designation:','supervisorName')}${formField(p,'Date:','supervisorDate','date')}</div>
+   <div class="signature-line">${formField(p,'Signature:','supervisorSignature')}${formField(p,'Printed Name and Designation:','supervisorName')}${formField(p,'Designation:','supervisorDesignation')}${formField(p,'Date:','supervisorDate','date')}</div>
  </div>
  <div class="paper-section">B. Accounting Entry</div>
  ${renderEditableTable('accountingEntries',p.tables?.accountingEntries?.length?p.tables.accountingEntries:Array.from({length:7},()=>({})),[
@@ -257,7 +270,7 @@ function disbursementBody(p) {
    <div><strong>C. Certified:</strong><p>${formCheckbox(p,'Cash available','cashAvailable')}${formCheckbox(p,'Subject to Authority to Debit Account (when applicable)','subjectToDebit')}${formCheckbox(p,'Supporting documents complete and amount claimed proper','supportingDocumentsComplete')}</p>
      <div class="signature-fields">${formField(p,'Signature:','accountingSignature')}${formField(p,'Printed Name:','accountingPrintedName')}${formField(p,'Position:','accountingPosition')}${formField(p,'Date:','accountingDate','date')}</div>
    </div>
-   <div><strong>D. Approved for Payment</strong><div class="signature-fields">${formField(p,'Signature:','paymentSignature')}${formField(p,'Printed Name:','paymentPrintedName')}${formField(p,'Position:','paymentPosition')}${formField(p,'Date:','paymentDate','date')}</div></div>
+   <div><strong>D. Approved for Payment</strong><div class="signature-fields">${formField(p,'Signature:','paymentSignature')}${formField(p,'Printed Name:','paymentPrintedName')}${formField(p,'Position:','paymentPosition')}${formField(p,'Date:','paymentDate','date')}${formField(p,'Amount in Words (auto if blank):','paymentAmountWords')}</div></div>
  </div>
  <div class="paper-section">E. Receipt of Payment</div>
  <div class="receipt-grid">
@@ -269,8 +282,226 @@ function disbursementBody(p) {
    ${formField(p,'Printed Name:','receiptPrintedName')}
    ${formField(p,'Official Receipt No. & Date:','officialReceipt')}
    ${formField(p,'Other Documents:','otherReceiptDocuments')}
+   ${formField(p,'Signature Date:','receiptSignDate','date')}
+   ${formField(p,'JEV Date:','jevDate','date')}
  </div>`;
 }
+const DV_RATIO = 1.45; // template height / width, used to keep the voucher on one page
+const dvLogo = new Image(); dvLogo.src = '/images/adssu-logo.png'; // preload so the logo prints on the first try
+const DV_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function dvDateParts(v){ return /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); }
+function dvLongDate(v){ const m=dvDateParts(v); return m?`${DV_MONTHS[+m[2]-1]} ${m[3]} ${m[1]}`:(v||''); }
+function dvShortDate(v){ const m=dvDateParts(v); return m?`${+m[2]}/${+m[3]}/${m[1]}`:(v||''); }
+function dvMoney(v){ return v===''||v==null||!Number.isFinite(Number(v))?'':Number(v).toFixed(2); }
+function pesosInWords(value) {
+  const n=Number(value);
+  if(!Number.isFinite(n)||n<=0)return '';
+  const cents=Math.round(n*100), pesos=Math.floor(cents/100), c=cents%100;
+  const ones=['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];
+  const tens=['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
+  const below1000=x=>{
+    const out=[];
+    if(x>=100){out.push(ones[Math.floor(x/100)]+' HUNDRED');x%=100;}
+    if(x>=20)out.push(tens[Math.floor(x/10)]+(x%10?'-'+ones[x%10]:''));
+    else if(x>0)out.push(ones[x]);
+    return out.join(' ');
+  };
+  const scales=['','THOUSAND','MILLION','BILLION','TRILLION'];
+  const words=[];let x=pesos,i=0;
+  if(x===0)words.push('ZERO');
+  while(x>0&&i<scales.length){
+    const chunk=x%1000;
+    if(chunk)words.unshift(below1000(chunk)+(scales[i]?' '+scales[i]:''));
+    x=Math.floor(x/1000);i++;
+  }
+  return `${words.join(' ')} PESO${pesos===1?'':'S'} AND ${String(c).padStart(2,'0')}/100`;
+}
+// Printed / PDF version of the Disbursement Voucher (ADSSU Appendix 32). Built from the form's values at print time.
+function dvPrintSheet(p) {
+  const f=p.fields||{};
+  const val=k=>escapeHtml(f[k]??p[k]??'');
+  const box=on=>`<i class="dvx-cb">${on?'&#10003;':''}</i>`;
+  const modes=['MDS Check','Commercial Check','ADA','Others'];
+  const used=r=>r&&(r.particulars||r.mfoPap||r.amount);
+  const items=(p.items||[]).filter(used);
+  const entries=(p.tables?.accountingEntries||[]).filter(r=>r&&(r.accountTitle||r.uacsCode||r.debit||r.credit));
+  while(entries.length<3)entries.push({});
+  const words=f.paymentAmountWords||pesosInWords(p.amountDue);
+  const sign=(prefix,rows)=>rows.map(([label,suffix,fmt])=>`<div class="dvx-sign-row"><span>${label}</span><span>:</span><span class="dvx-val">${fmt?escapeHtml(dvShortDate(f[prefix+suffix])):val(prefix+suffix)}</span></div>`).join('');
+  return `<div class="dvx">
+  <div class="dvx-banner">
+    <img src="/images/adssu-logo.png" alt="">
+    <div class="dvx-school"><span>AGUSAN DEL SUR STATE UNIVERSITY</span><i></i></div>
+    <em class="dvx-appendix">Appendix 32</em>
+  </div>
+  <div class="dvx-titlebar">
+    <h2>DISBURSEMENT VOUCHER</h2>
+    <div class="dvx-meta">
+      <div><b>Fund Cluster :</b><span class="dvx-val">${escapeHtml(p.fundCluster||f.fundCluster||'')}</span></div>
+      <div><b>DV No.:</b><span class="dvx-val">${val('documentNo')}</span></div>
+      <div><b>Date :</b><span class="dvx-val">${escapeHtml(dvLongDate(f.documentDate))}</span></div>
+    </div>
+  </div>
+  <div class="dvx-mode"><b>Mode of Payment</b>
+    <div class="dvx-modes">${modes.map(m=>`<span class="dvx-opt">${box(p.paymentMode===m)}${m}${m==='Others'?' (Please specify)':''}</span>`).join('')}</div>
+  </div>
+  <div class="dvx-payee">
+    <div class="dvx-lbl g-pl">Payee:</div><div class="g-pv"><span class="dvx-val">${val('payee')}</span></div>
+    <div class="g-tin"><span>TIN/Employee No.</span><span class="dvx-val">${val('tinEmployeeNo')}</span></div>
+    <div class="g-ors"><span>ORS/BUR No.</span><span class="dvx-val">${val('orsBursNo')}</span></div>
+    <div class="dvx-lbl g-al">Office Address:</div><div class="g-av"><span class="dvx-val">${val('address')}</span></div>
+    <div class="g-rc"><b>Responsibility Center</b></div>
+    <div class="g-fsc"><span>Fund Source Code</span><span class="dvx-val">${val('fundSourceCode')}</span></div>
+    <div class="g-org"><span>Organizational Code</span><span class="dvx-val">${val('organizationalCode')}</span></div>
+  </div>
+  <table class="dvx-items">
+    <colgroup><col class="c-part"><col class="c-mfo"><col class="c-amt"></colgroup>
+    <thead><tr><th>PARTICULARS</th><th>MFO/PAP</th><th>AMOUNT</th></tr></thead>
+    <tbody>
+      ${(items.length?items:[{}]).map(r=>`<tr><td class="t-part">${escapeHtml(r.particulars||'')}</td><td class="t-mfo">${escapeHtml(r.mfoPap||'')}</td><td class="t-amt">${escapeHtml(dvMoney(r.amount))}</td></tr>`).join('')}
+      <tr class="dvx-pad"><td></td><td></td><td></td></tr>
+    </tbody>
+    <tfoot><tr><td></td><td></td><td class="dvx-total"><span>${escapeHtml(dvMoney(p.amountDue)||'0.00')}</span></td></tr></tfoot>
+  </table>
+  <div class="dvx-sect"><span class="dvx-letter">A.</span><span>Certified: Expenses/Cash Advance necessary, lawful and incurred under my direct supervision.</span></div>
+  <div class="dvx-certifier"><b>${val('supervisorName')}</b><span>${val('supervisorDesignation')}</span></div>
+  <div class="dvx-sect"><span class="dvx-letter">B.</span><b>Accounting Entry:</b></div>
+  <table class="dvx-acct">
+    <thead><tr><th>Account Title</th><th>UACS Code</th><th>Debit</th><th>Credit</th></tr></thead>
+    <tbody>${entries.map(r=>`<tr><td class="a-title">${escapeHtml(r.accountTitle||'')}</td><td>${escapeHtml(r.uacsCode||'')}</td><td class="a-num">${escapeHtml(dvMoney(r.debit))}</td><td class="a-num">${escapeHtml(dvMoney(r.credit))}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><th colspan="2">Total</th><th class="a-num">${escapeHtml(dvMoney(entries.reduce((s,r)=>s+Number(r.debit||0),0))||'0.00')}</th><th class="a-num">${escapeHtml(dvMoney(entries.reduce((s,r)=>s+Number(r.credit||0),0))||'0.00')}</th></tr></tfoot>
+  </table>
+  <div class="dvx-cd">
+    <div class="dvx-cd-col">
+      <div class="dvx-sect dvx-sect-in"><span class="dvx-letter">C.</span><b>Certified</b></div>
+      <div class="dvx-checks">
+        <span class="dvx-opt">${box(f.cashAvailable)}Cash Available</span>
+        <span class="dvx-opt">${box(f.subjectToDebit)}Subject to Authority to Debit Account (when Applicable)</span>
+        <span class="dvx-opt">${box(f.supportingDocumentsComplete)}Supporting documents complete and amount claimed proper</span>
+      </div>
+      <div class="dvx-signs">${sign('accounting',[['Signature','Signature'],['Printed Name','PrintedName'],['Position','Position'],['Date','Date',1]])}</div>
+    </div>
+    <div class="dvx-cd-col">
+      <div class="dvx-sect dvx-sect-in"><span class="dvx-letter">D.</span><b>Approved for Payment</b></div>
+      <div class="dvx-checks"><span class="dvx-val">${escapeHtml(words)}</span></div>
+      <div class="dvx-signs">${sign('payment',[['Signature','Signature'],['Printed Name','PrintedName'],['Position','Position'],['Date','Date',1]])}</div>
+    </div>
+  </div>
+  <div class="dvx-receipt">
+    <div class="dvx-sect dvx-sect-in dvx-r-head"><span class="dvx-letter">E.</span><b>Receipt of Payment</b></div>
+    <div class="dvx-r-grid">
+      <div><span>Check/ADA No. :</span><span class="dvx-val">${val('checkAdaNo')}</span></div>
+      <div><span>Date</span><span class="dvx-val">${escapeHtml(dvShortDate(f.receiptDate))}</span></div>
+      <div><span>Bank Name/Acct No.</span><span class="dvx-val">${val('bankAccount')}</span></div>
+      <div><span>JEV Number :</span><span class="dvx-val dvx-center">${val('jevNo')}</span></div>
+      <div><span>Signature</span><span class="dvx-val">${val('receiptSignature')}</span></div>
+      <div><span>Date</span><span class="dvx-val">${escapeHtml(dvShortDate(f.receiptSignDate))}</span></div>
+      <div><span>Printed Name</span><span class="dvx-val">${val('receiptPrintedName')}</span></div>
+      <div><span>Date :</span><span class="dvx-val">${escapeHtml(dvShortDate(f.jevDate))}</span></div>
+      <div class="r-i"><span>Official Receipt No. Date/Other Documents :</span><span class="dvx-val">${[f.officialReceipt,f.otherReceiptDocuments].filter(Boolean).map(escapeHtml).join(' / ')}</span></div>
+    </div>
+  </div>
+</div>`;
+}
+// Printed / PDF version of the Journal Entry Voucher (Appendix 36). Built from the form's values at print time.
+function jevPrintSheet(p) {
+  const f=p.fields||{};
+  const val=k=>escapeHtml(f[k]??'');
+  const used=r=>r&&(r.responsibilityCenter||r.accountExplanation||r.uacsObjectCode||r.debit||r.credit);
+  const rows=(p.tables?.entries||[]).filter(used);
+  while(rows.length<8)rows.push({});
+  const money=v=>{const m=dvMoney(v);return m?Number(m).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'';};
+  const sum=k=>rows.reduce((t,r)=>t+Number(r[k]||0),0);
+  const body=rows.map(r=>`<tr><td class="j-c">${escapeHtml(r.responsibilityCenter||'')}</td><td class="j-l">${escapeHtml(r.accountExplanation||'')}</td><td class="j-c">${escapeHtml(r.uacsObjectCode||'')}</td><td class="j-g"></td><td class="j-n">${escapeHtml(money(r.debit))}</td><td class="j-n">${escapeHtml(money(r.credit))}</td></tr>`).join('');
+  return `<div class="jevx">
+  <em class="jevx-appendix">Appendix 36</em>
+  <div class="jevx-top">
+    <div class="jevx-title"><h2>JOURNAL ENTRY VOUCHER</h2>
+      <div class="jevx-meta"><div><b>Entity</b><i>:</i><span class="jevx-val">${val('entityName')}</span></div>
+      <div><b>Fund Cluster</b><i>:</i><span class="jevx-val">${escapeHtml(p.fundCluster||f.fundCluster||'')}</span></div></div></div>
+    <div class="jevx-nums"><div class="jevx-no"><b>JEV No. :</b><span class="jevx-val">${val('documentNo')}</span></div>
+      <div class="jevx-date"><b>Date :</b><span class="jevx-val">${escapeHtml(dvShortDate(f.documentDate))}</span></div></div>
+  </div>
+  <table class="jevx-table">
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+    <thead>
+      <tr><th rowspan="3" class="h-rc">Responsibility<br>Center</th><th colspan="5" class="h-ae">ACCOUNTING ENTRIES</th></tr>
+      <tr><th rowspan="2">Accounts and Explanation</th><th rowspan="2">UACS Object<br>Code</th><th colspan="3">Amount</th></tr>
+      <tr><th class="j-g"></th><th>Debit</th><th>Credit</th></tr>
+    </thead>
+    <tbody>${body}
+      <tr class="jevx-expl"><td></td><td class="j-l j-note" colspan="2">${escapeHtml(f.explanation||'')}</td><td class="j-g"></td><td></td><td></td></tr>
+    </tbody>
+    <tfoot><tr><td></td><td></td><td class="j-total">Total</td><td class="j-g"></td><td class="j-n j-b">${escapeHtml(money(sum('debit'))||'0.00')}</td><td class="j-n j-b">${escapeHtml(money(sum('credit'))||'0.00')}</td></tr></tfoot>
+  </table>
+  <div class="jevx-sign">
+    <div><b>Prepared by:</b><div class="jevx-person"><u>${val('preparedName')}</u><i>${val('preparedDesignation')}</i></div></div>
+    <div><b>Certified Correct:</b><div class="jevx-person"><u>${val('certifiedName')}</u><i>${val('certifiedDesignation')}</i></div></div>
+  </div>
+</div>`;
+}
+// Printed / PDF version of the Subsidiary Ledger (Appendix 6). Built from the form's values at print time.
+function slPrintSheet(p) {
+  const f=p.fields||{};
+  const val=k=>escapeHtml(p[k]??f[k]??'');
+  const money=v=>{const m=dvMoney(v);return m?Number(m).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'';};
+  const used=r=>r&&(r.date||r.particulars||r.ref||r.debit||r.credit);
+  const src=p.rows||[];
+  const rows=src.map(r=>used(r)?r:null);
+  let last=rows.length;while(last>0&&!rows[last-1])last--;
+  const shown=rows.slice(0,last);
+  while(shown.length<28)shown.push(null);
+  const body=shown.map(r=>r?`<tr><td class="s-c">${escapeHtml(dvShortDate(r.date))}</td><td class="s-l">${escapeHtml(r.particulars||'')}</td><td class="s-c">${escapeHtml(r.ref||'')}</td><td class="s-n">${escapeHtml(money(r.debit))}</td><td class="s-n">${escapeHtml(money(r.credit))}</td><td class="s-n">${escapeHtml(money(r.balance))}</td></tr>`:'<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+  const hasRows=shown.some(Boolean);
+  return `<div class="slx">
+  <em class="slx-appendix">Appendix 6</em>
+  <h2 class="slx-title">SUBSIDIARY LEDGER</h2>
+  <div class="slx-rule"></div>
+  <div class="slx-ident">
+    <div><b>Entity Name :</b><span class="slx-val">${escapeHtml(f.entityName||'')}</span></div>
+    <div><b>Fund Cluster :</b><span class="slx-val">${escapeHtml(p.fundCluster||f.fundCluster||'')}</span></div>
+  </div>
+  <div class="slx-box">
+    <div class="slx-contact">
+      <div><span>Account of:</span><span class="slx-val">${val('accountOf')}</span></div>
+      <div><span>Office/Address:</span><span class="slx-val">${val('officeAddress')}</span></div>
+      <div><span>Contact Person:</span><span class="slx-val">${val('contactPerson')}</span></div>
+      <div><span>Contact Number/Email Address:</span><span class="slx-val">${val('contactDetails')}</span></div>
+    </div>
+    <div class="slx-code">
+      <b>Account Code</b>
+      <div class="slx-code-rows"><div><span>GL :</span><span class="slx-val">${val('glCode')}</span></div><div><span>SL :</span><span class="slx-val">${val('slCode')}</span></div></div>
+    </div>
+  </div>
+  <table class="slx-table">
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+    <thead>
+      <tr><th rowspan="2">Date</th><th rowspan="2">Particulars</th><th rowspan="2">Ref.</th><th colspan="3" class="h-amt">Amount</th></tr>
+      <tr><th>Debit</th><th>Credit</th><th>Balance</th></tr>
+    </thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr><td colspan="3" class="s-tot">Totals</td><td class="s-n">${hasRows?escapeHtml(money(p.totalDebit)||'0.00'):''}</td><td class="s-n">${hasRows?escapeHtml(money(p.totalCredit)||'0.00'):''}</td><td class="s-n">${hasRows?escapeHtml(money(p.endingBalance)||'0.00'):''}</td></tr></tfoot>
+  </table>
+</div>`;
+}
+let dvSheetEl = null;
+function removeDvSheet() {
+  dvSheetEl?.remove(); dvSheetEl = null;
+  document.querySelectorAll('.dv-print-hidden').forEach(el=>el.classList.remove('dv-print-hidden'));
+}
+window.addEventListener('beforeprint', () => {
+  removeDvSheet();
+  const editor=document.querySelector('#editorView');
+  const area=document.querySelector('#formMount > .form-paper');
+  if(!area||!editor||editor.classList.contains('hidden'))return;
+  if(!['disbursement-voucher','journal-entry-voucher','subsidiary-ledger'].includes(currentForm))return;
+  dvSheetEl=document.createElement('div');
+  dvSheetEl.className='dvx-sheet';
+  dvSheetEl.innerHTML=currentForm==='journal-entry-voucher'?jevPrintSheet(collectPayload()):currentForm==='subsidiary-ledger'?slPrintSheet(collectPayload()):dvPrintSheet(collectPayload());
+  area.classList.add('dv-print-hidden');
+  area.after(dvSheetEl);
+});
+window.addEventListener('afterprint', removeDvSheet);
 function formField(p,label,key,type='text',doc=null) {
  const fields=p.fields||{};
  const value=fields[key]??(key==='fundCluster'?p.fundCluster:undefined)??(key==='documentNo'?doc?.document_no:undefined)??(key==='documentDate'?doc?.document_date:undefined)??'';
@@ -419,15 +650,16 @@ function renderAdditionalForm(type,p,doc) {
     {key:'uacsObjectCode',label:'UACS Object Code'},{key:'debit',label:'Debit',type:'number'},
     {key:'credit',label:'Credit',type:'number'}
    ];
-   return `<div class="jev-heading">${entity}${documentNumber}${documentDate}${fund}</div>
+   return `<div class="jev-heading">${entity}${f('JEV No.:','documentNo')}${fund}${documentDate}</div>
     <div class="paper-section">ACCOUNTING ENTRIES</div>
-    ${rowTable('entries',32,columns,`<tr>${columns.map(column=>`<th>${column.label}</th>`).join('')}<th class="remove-col no-print"></th></tr>`,{
+    ${rowTable('entries',10,columns,`<tr>${columns.map(column=>`<th>${column.label}</th>`).join('')}<th class="remove-col no-print"></th></tr>`,{
       className:'jev-table',
       footer:'<tfoot><tr><th colspan="3">TOTAL</th><th data-total-cell="debit">0.00</th><th data-total-cell="credit">0.00</th><th class="remove-col no-print"></th></tr></tfoot>',
       addLabel:'Add accounting entry'
     })}
-    <div class="jev-approval"><section><strong>Prepared by:</strong>${f('Signature:','preparedSignature')}${f('Printed Name:','preparedName')}${f('Designation:','preparedDesignation')}${f('Date:','preparedDate','date')}</section>
-     <section><strong>Certified Correct:</strong>${f('Signature:','certifiedSignature')}${f('Printed Name:','certifiedName')}${f('Designation:','certifiedDesignation')}${f('Date:','certifiedDate','date')}</section></div>`;
+    ${formTextarea(p,'Explanation / Reference (e.g. To record liquidation of ... Reference: JEV#...):','explanation')}
+    <div class="jev-approval"><section><strong>Prepared by:</strong>${f('Printed Name:','preparedName')}${f('Designation:','preparedDesignation')}</section>
+     <section><strong>Certified Correct:</strong>${f('Printed Name:','certifiedName')}${f('Designation:','certifiedDesignation')}</section></div>`;
   }
   default:
    return '';
