@@ -225,7 +225,7 @@ function ledgerRow(r,i) {
  <td><input data-row="${i}" data-col="ref" value="${escapeHtml(r.ref||'')}"></td>
  <td><input type="number" step="0.01" data-row="${i}" data-col="debit" value="${escapeHtml(r.debit||'')}" class="ledger-amount"></td>
  <td><input type="number" step="0.01" data-row="${i}" data-col="credit" value="${escapeHtml(r.credit||'')}" class="ledger-amount"></td>
- <td class="balance-cell">${Number(r.balance||0).toFixed(2)}</td><td class="remove-col no-print"><button class="remove-row" data-remove data-table-key="rows" data-index="${i}">×</button></td></tr>`;
+ <td class="balance-cell">${fmtMoney(r.balance||0)}</td><td class="remove-col no-print"><button class="remove-row" data-remove data-table-key="rows" data-index="${i}">×</button></td></tr>`;
 }
 function disbursementBody(p) {
  const rows = p.items?.length ? p.items : Array.from({length:8},()=>({particulars:'',responsibilityCenter:'',mfoPap:'',amount:''}));
@@ -250,7 +250,7 @@ function disbursementBody(p) {
     <td><input type="number" step="0.01" data-row="${i}" data-col="amount" value="${escapeHtml(r.amount||'')}" class="dv-amount"></td>
     <td class="remove-col no-print"><button class="remove-row" data-remove data-table-key="items" data-index="${i}">×</button></td>
    </tr>`).join('')}</tbody>
-   <tfoot><tr><th colspan="3">Amount Due</th><th id="amountDue">${Number(p.amountDue||0).toFixed(2)}</th><th class="remove-col no-print"></th></tr></tfoot>
+   <tfoot><tr><th colspan="3">Amount Due</th><th id="amountDue">${fmtMoney(p.amountDue||0)}</th><th class="remove-col no-print"></th></tr></tfoot>
  </table>
  <button class="add-row no-print" id="addRow" data-add-table="items">+ Add particulars row</button>
  <p class="paper-note"><strong>A. Certified:</strong> Expenses/Cash Advance necessary, lawful and incurred under my direct supervision.</p>
@@ -292,6 +292,8 @@ const DV_MONTHS = ['January','February','March','April','May','June','July','Aug
 function dvDateParts(v){ return /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); }
 function dvLongDate(v){ const m=dvDateParts(v); return m?`${DV_MONTHS[+m[2]-1]} ${m[3]} ${m[1]}`:(v||''); }
 function dvShortDate(v){ const m=dvDateParts(v); return m?`${+m[2]}/${+m[3]}/${m[1]}`:(v||''); }
+function fmtMoney(v){ const n=Number(v); return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'0.00'; }
+function dvMoneyC(v){ const m=dvMoney(v); return m?fmtMoney(m):''; }
 function dvMoney(v){ return v===''||v==null||!Number.isFinite(Number(v))?'':Number(v).toFixed(2); }
 function pesosInWords(value) {
   const n=Number(value);
@@ -358,18 +360,18 @@ function dvPrintSheet(p) {
     <colgroup><col class="c-part"><col class="c-mfo"><col class="c-amt"></colgroup>
     <thead><tr><th>PARTICULARS</th><th>MFO/PAP</th><th>AMOUNT</th></tr></thead>
     <tbody>
-      ${(items.length?items:[{}]).map(r=>`<tr><td class="t-part">${escapeHtml(r.particulars||'')}</td><td class="t-mfo">${escapeHtml(r.mfoPap||'')}</td><td class="t-amt">${escapeHtml(dvMoney(r.amount))}</td></tr>`).join('')}
+      ${(items.length?items:[{}]).map(r=>`<tr><td class="t-part">${escapeHtml(r.particulars||'')}</td><td class="t-mfo">${escapeHtml(r.mfoPap||'')}</td><td class="t-amt">${escapeHtml(dvMoneyC(r.amount))}</td></tr>`).join('')}
       <tr class="dvx-pad"><td></td><td></td><td></td></tr>
     </tbody>
-    <tfoot><tr><td></td><td></td><td class="dvx-total"><span>${escapeHtml(dvMoney(p.amountDue)||'0.00')}</span></td></tr></tfoot>
+    <tfoot><tr><td></td><td></td><td class="dvx-total"><span>${escapeHtml(dvMoneyC(p.amountDue)||'0.00')}</span></td></tr></tfoot>
   </table>
   <div class="dvx-sect"><span class="dvx-letter">A.</span><span>Certified: Expenses/Cash Advance necessary, lawful and incurred under my direct supervision.</span></div>
   <div class="dvx-certifier"><b>${val('supervisorName')}</b><span>${val('supervisorDesignation')}</span></div>
   <div class="dvx-sect"><span class="dvx-letter">B.</span><b>Accounting Entry:</b></div>
   <table class="dvx-acct">
     <thead><tr><th>Account Title</th><th>UACS Code</th><th>Debit</th><th>Credit</th></tr></thead>
-    <tbody>${entries.map(r=>`<tr><td class="a-title">${escapeHtml(r.accountTitle||'')}</td><td>${escapeHtml(r.uacsCode||'')}</td><td class="a-num">${escapeHtml(dvMoney(r.debit))}</td><td class="a-num">${escapeHtml(dvMoney(r.credit))}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><th colspan="2">Total</th><th class="a-num">${escapeHtml(dvMoney(entries.reduce((s,r)=>s+Number(r.debit||0),0))||'0.00')}</th><th class="a-num">${escapeHtml(dvMoney(entries.reduce((s,r)=>s+Number(r.credit||0),0))||'0.00')}</th></tr></tfoot>
+    <tbody>${entries.map(r=>`<tr><td class="a-title">${escapeHtml(r.accountTitle||'')}</td><td>${escapeHtml(r.uacsCode||'')}</td><td class="a-num">${escapeHtml(dvMoneyC(r.debit))}</td><td class="a-num">${escapeHtml(dvMoneyC(r.credit))}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><th colspan="2">Total</th><th class="a-num">${escapeHtml(dvMoneyC(entries.reduce((s,r)=>s+Number(r.debit||0),0))||'0.00')}</th><th class="a-num">${escapeHtml(dvMoneyC(entries.reduce((s,r)=>s+Number(r.credit||0),0))||'0.00')}</th></tr></tfoot>
   </table>
   <div class="dvx-cd">
     <div class="dvx-cd-col">
@@ -714,22 +716,22 @@ function updateTableTotals(table) {
    const input=tr.querySelector('.balance-cell input');
    const cell=tr.querySelector('.balance-cell');
    if(input)input.value=balance.toFixed(2);
-   else if(cell)cell.textContent=balance.toFixed(2);
+   else if(cell)cell.textContent=fmtMoney(balance);
   });
   totals.balance=balance;
  }
  table.querySelectorAll('[data-total-cell]').forEach(cell=>{
   const key=cell.dataset.totalCell||table.dataset.totalCol;
-  cell.textContent=Number(totals[key]||0).toFixed(2);
+  cell.textContent=fmtMoney(totals[key]||0);
  });
 }
 function updateTotals() {
  const p=collectPayload();
  if(currentForm==='subsidiary-ledger') {
-   document.querySelectorAll('#entriesTable tbody tr').forEach((tr,i)=>tr.querySelector('.balance-cell').textContent=Number(p.rows[i].balance).toFixed(2));
-   $('#debitTotal').textContent=p.totalDebit;$('#creditTotal').textContent=p.totalCredit;$('#endingBalance').textContent=p.endingBalance;
+   document.querySelectorAll('#entriesTable tbody tr').forEach((tr,i)=>tr.querySelector('.balance-cell').textContent=fmtMoney(p.rows[i].balance));
+   $('#debitTotal').textContent=fmtMoney(p.totalDebit);$('#creditTotal').textContent=fmtMoney(p.totalCredit);$('#endingBalance').textContent=fmtMoney(p.endingBalance);
  } else if(currentForm==='disbursement-voucher') {
-  $('#amountDue').textContent=Number(p.amountDue).toFixed(2);
+  $('#amountDue').textContent=fmtMoney(p.amountDue);
   updateTableTotals(document.querySelector('[data-table-key="accountingEntries"]'));
  } else {
   document.querySelectorAll('#printArea table[data-table-key]').forEach(updateTableTotals);
