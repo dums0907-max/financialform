@@ -1414,6 +1414,12 @@ textarea {
   box-shadow: var(--shadow-raised);
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .welcome {
   position: relative;
   overflow: hidden;
