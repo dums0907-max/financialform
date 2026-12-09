@@ -2,10 +2,11 @@ const express = require('express');
 const path = require('path');
 const documentRoutes = require('./routes/documentRoutes');
 const { rpc } = require('./config/database');
-const { createAuth } = require('./auth');
+const { createAuth, createLogout } = require('./auth');
 
 const app = express();
 app.disable('x-powered-by');
+app.post('/api/logout', createLogout()); // before auth: it must answer even with stale credentials
 app.use(createAuth());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
