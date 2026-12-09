@@ -1116,6 +1116,26 @@ document.addEventListener('click',e=>{
  else location.hash=route;
 });
 window.addEventListener('hashchange',routeFromHash);
+// Sign out. The site uses the browser's own username/password prompt (HTTP Basic), which the browser
+// remembers, so we send throwaway credentials to /api/logout to replace the remembered ones, then reload.
+async function logout() {
+ if(!$('#editorView').classList.contains('hidden')&&!confirm('Sign out? Any unsaved changes in this form will be lost.'))return;
+ const button=$('#logoutBtn');
+ button.disabled=true;
+ try{
+  const response=await fetch('/api/logout',{method:'POST',cache:'no-store',headers:{Authorization:'Basic '+btoa('signed-out:signed-out')}});
+  if(response.status!==401){
+   toast('Sign-in is turned off on this local workspace, so there is nothing to sign out of.');
+   button.disabled=false;
+   return;
+  }
+  location.replace('/'); // the browser now holds the throwaway login, so this shows the sign-in prompt again
+ }catch(e){
+  toast('Could not sign out. Check your connection and try again.');
+  button.disabled=false;
+ }
+}
+$('#logoutBtn').onclick=logout;
 $('#saveBtn').onclick=saveDocument;
 $('#searchDocs').addEventListener('input',loadDocuments);
 $('#filterType').addEventListener('change',loadDocuments);
