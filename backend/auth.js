@@ -36,6 +36,21 @@ function readCredentials(header) {
   return { name: decoded.slice(0, separator), password: decoded.slice(separator + 1) };
 }
 
+const CHALLENGE = 'Basic realm="Financial Forms System", charset="UTF-8"';
+
+// Browsers remember Basic-auth credentials until they are told they were rejected, so signing out
+// means answering 401. The page calls this with throwaway credentials (replacing the remembered
+// ones) and then reloads, which brings the sign-in prompt back. Mount it BEFORE createAuth().
+function createLogout(env = process.env) {
+  const users = parseUsers(env.APP_USERS);
+  return function logout(req, res) {
+    res.set('Cache-Control', 'no-store');
+    if (!users.size) return res.json({ authRequired: false });
+    res.set('WWW-Authenticate', CHALLENGE);
+    return res.status(401).json({ authRequired: true, message: 'Signed out.' });
+  };
+}
+
 function createAuth(env = process.env) {
   const users = parseUsers(env.APP_USERS);
 
@@ -60,7 +75,7 @@ function createAuth(env = process.env) {
       }
     }
     if (!matched) {
-      res.set('WWW-Authenticate', 'Basic realm="Financial Forms System", charset="UTF-8"');
+      res.set('WWW-Authenticate', CHALLENGE);
       return res.status(401).type('text/plain').send('Sign-in required.');
     }
     req.actor = matched;
@@ -68,4 +83,4 @@ function createAuth(env = process.env) {
   };
 }
 
-module.exports = { createAuth, parseUsers };
+module.exports = { createAuth, createLogout, parseUsers };
