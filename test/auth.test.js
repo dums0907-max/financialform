@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createAuth, parseUsers } = require('../backend/auth');
+const { createAuth, createLogout, parseUsers } = require('../backend/auth');
 
 function run(env, authorization) {
   const result = { status: null, headers: {}, body: null, nexted: false };
@@ -54,4 +54,30 @@ test('locally with no users configured the gate is off', () => {
   const { result, req } = run({});
   assert.equal(result.nexted, true);
   assert.equal(req.actor, 'Local workspace');
+});
+
+function runLogout(env) {
+  const result = { status: 200, headers: {}, body: null };
+  const res = {
+    status(code) { result.status = code; return this; },
+    set(name, value) { result.headers[name] = value; return this; },
+    json(body) { result.body = body; return this; }
+  };
+  createLogout(env)({ headers: {} }, res);
+  return result;
+}
+
+test('logout answers 401 with a sign-in challenge so the browser forgets its credentials', () => {
+  const result = runLogout({ APP_USERS: 'alice:pw1' });
+  assert.equal(result.status, 401);
+  assert.match(result.headers['WWW-Authenticate'], /^Basic/);
+  assert.equal(result.headers['Cache-Control'], 'no-store');
+  assert.equal(result.body.authRequired, true);
+});
+
+test('logout is a no-op when the sign-in gate is off', () => {
+  const result = runLogout({});
+  assert.equal(result.status, 200);
+  assert.equal(result.headers['WWW-Authenticate'], undefined);
+  assert.equal(result.body.authRequired, false);
 });
