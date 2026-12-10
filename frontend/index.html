@@ -98,7 +98,7 @@
           <h1 id="pageTitle">Dashboard</h1>
         </div>
         <div class="topbar-actions">
-          <span class="local-tag">Local workspace</span>
+          <span class="local-tag" id="userTag"></span>
           <button class="secondary no-print" id="logoutBtn" type="button">Sign out</button>
         </div>
       </header>
@@ -310,7 +310,7 @@
         <div class="toolbar">
           <input
             id="searchDocs"
-            placeholder="Search document number, entity, or date…"
+            placeholder="Search e.g. DV 3, PO 12, entity, or date…"
           /><select id="filterType">
             <option value="">All forms</option>
             <option value="purchase-order">Purchase Order</option>
