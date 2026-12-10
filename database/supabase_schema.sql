@@ -307,6 +307,112 @@ AS $$
 $$;
 
 -- =====================================================================================
+-- SIGN-IN USERS
+-- People who may sign in to the website. Passwords are stored ONLY as salted scrypt hashes
+-- (never as plain text). Create accounts with:  npm run create-user -- <username>
+-- =====================================================================================
+
+CREATE TABLE IF NOT EXISTS app_users (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  username TEXT NOT NULL CHECK (username ~ '^[A-Za-z0-9._-]{3,50}$'),
+  full_name TEXT NULL,
+  password_hash TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TIMESTAMPTZ NULL,
+  last_login_at TIMESTAMPTZ NULL,
+  password_changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Usernames are unique regardless of upper/lower case ("Admin" and "admin" are the same person).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_app_users_username ON app_users (lower(username));
+
+-- Used at sign-in: returns the user (including the password hash) or NULL.
+CREATE OR REPLACE FUNCTION ffs_get_user(p_username text) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'id', id, 'username', username, 'full_name', full_name, 'password_hash', password_hash,
+    'is_active', is_active, 'locked_until', locked_until
+  ) FROM app_users WHERE lower(username) = lower(p_username)
+$$;
+
+-- Used on every request: confirms the person still exists and is active. No password hash.
+-- password_changed is in seconds since 1970; sessions issued before it are no longer valid.
+CREATE OR REPLACE FUNCTION ffs_get_user_by_id(p_id bigint) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'id', id, 'username', username, 'full_name', full_name, 'is_active', is_active,
+    'password_changed', floor(extract(epoch FROM password_changed_at))
+  ) FROM app_users WHERE id = p_id
+$$;
+
+-- Records a sign-in attempt. After p_max_attempts wrong passwords in a row the account is
+-- locked for p_lock_minutes.
+CREATE OR REPLACE FUNCTION ffs_record_login(p_id bigint, p_success boolean, p_max_attempts int, p_lock_minutes int)
+RETURNS void
+LANGUAGE sql SET search_path = public
+AS $$
+  UPDATE app_users SET
+    failed_attempts = CASE WHEN p_success THEN 0
+                           WHEN failed_attempts + 1 >= p_max_attempts THEN 0
+                           ELSE failed_attempts + 1 END,
+    locked_until = CASE WHEN p_success THEN NULL
+                        WHEN failed_attempts + 1 >= p_max_attempts THEN now() + make_interval(mins => p_lock_minutes)
+                        ELSE locked_until END,
+    last_login_at = CASE WHEN p_success THEN now() ELSE last_login_at END
+  WHERE id = p_id
+$$;
+
+-- Returns {"result": "ok" | "exists"}.
+CREATE OR REPLACE FUNCTION ffs_create_user(p_username text, p_full_name text, p_hash text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO app_users (username, full_name, password_hash) VALUES (p_username, NULLIF(p_full_name, ''), p_hash);
+  RETURN jsonb_build_object('result', 'ok');
+EXCEPTION WHEN unique_violation THEN
+  RETURN jsonb_build_object('result', 'exists');
+END
+$$;
+
+-- Returns {"result": "ok" | "not_found"}. Also unlocks the account and signs the person out everywhere.
+CREATE OR REPLACE FUNCTION ffs_set_password(p_username text, p_hash text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = public
+AS $$
+BEGIN
+  UPDATE app_users SET password_hash = p_hash, password_changed_at = now(), failed_attempts = 0,
+    locked_until = NULL, updated_at = now()
+  WHERE lower(username) = lower(p_username);
+  IF NOT FOUND THEN RETURN jsonb_build_object('result', 'not_found'); END IF;
+  RETURN jsonb_build_object('result', 'ok');
+END
+$$;
+
+-- Turns an account on or off. Returns {"result": "ok" | "not_found"}.
+CREATE OR REPLACE FUNCTION ffs_set_user_active(p_username text, p_active boolean) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = public
+AS $$
+BEGIN
+  UPDATE app_users SET is_active = p_active, updated_at = now() WHERE lower(username) = lower(p_username);
+  IF NOT FOUND THEN RETURN jsonb_build_object('result', 'not_found'); END IF;
+  RETURN jsonb_build_object('result', 'ok');
+END
+$$;
+
+CREATE OR REPLACE FUNCTION ffs_list_users() RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = public
+AS $$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'username', username, 'full_name', full_name, 'is_active', is_active,
+    'last_login_at', last_login_at, 'created_at', created_at) ORDER BY lower(username)), '[]'::jsonb)
+  FROM app_users
+$$;
+
+-- =====================================================================================
 -- SECURITY
 -- Supabase exposes the "public" schema to anyone holding the project's public (publishable /
 -- anon) key. Everything here is locked so that ONLY the secret key (the service_role) can
@@ -320,9 +426,10 @@ ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subsidiary_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE disbursement_voucher ENABLE ROW LEVEL SECURITY;
 ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_users ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON documents, subsidiary_ledger, disbursement_voucher, activity_logs FROM anon, authenticated;
-GRANT ALL ON documents, subsidiary_ledger, disbursement_voucher, activity_logs TO service_role;
+REVOKE ALL ON documents, subsidiary_ledger, disbursement_voucher, activity_logs, app_users FROM anon, authenticated;
+GRANT ALL ON documents, subsidiary_ledger, disbursement_voucher, activity_logs, app_users TO service_role;
 
 DO $$
 DECLARE r record;
