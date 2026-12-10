@@ -3683,3 +3683,7 @@ textarea {
 .slx-table td.s-tot { text-align: center; font-weight: 700; font-size: 1.3em; }
 .slx-table tr { break-inside: avoid; page-break-inside: avoid; }
 .slx-table thead { display: table-header-group; }
+
+.local-tag:empty {
+  display: none;
+}
