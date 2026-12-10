@@ -1,3 +1,10 @@
+// If the session ends (it expires after a few hours, or the account was turned off), go back to the login page.
+const nativeFetch=window.fetch.bind(window);
+window.fetch=async(...args)=>{
+ const response=await nativeFetch(...args);
+ if(response.status===401&&!String(args[0]).startsWith('/api/login'))location.replace('/login');
+ return response;
+};
 const API = '/api/documents';
 const $ = (s) => document.querySelector(s);
 let currentForm = null, editingId = null;
@@ -1116,26 +1123,26 @@ document.addEventListener('click',e=>{
  else location.hash=route;
 });
 window.addEventListener('hashchange',routeFromHash);
-// Sign out. The site uses the browser's own username/password prompt (HTTP Basic), which the browser
-// remembers, so we send throwaway credentials to /api/logout to replace the remembered ones, then reload.
+// Sign out: ends the session on the server (the cookie is removed), then returns to the login page.
 async function logout() {
  if(!$('#editorView').classList.contains('hidden')&&!confirm('Sign out? Any unsaved changes in this form will be lost.'))return;
  const button=$('#logoutBtn');
  button.disabled=true;
  try{
-  const response=await fetch('/api/logout',{method:'POST',cache:'no-store',headers:{Authorization:'Basic '+btoa('signed-out:signed-out')}});
-  if(response.status!==401){
-   toast('Sign-in is turned off on this local workspace, so there is nothing to sign out of.');
-   button.disabled=false;
-   return;
-  }
-  location.replace('/'); // the browser now holds the throwaway login, so this shows the sign-in prompt again
+  await fetch('/api/logout',{method:'POST',cache:'no-store'});
  }catch(e){
   toast('Could not sign out. Check your connection and try again.');
   button.disabled=false;
+  return;
  }
+ document.body.innerHTML='<div style="font:16px system-ui,sans-serif;padding:48px;text-align:center;color:#5b6475">Signing out…</div>'; // nothing stays on screen
+ location.replace('/login');
 }
 $('#logoutBtn').onclick=logout;
+// Show who is signed in.
+fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(me=>{
+ if(me)$('#userTag').textContent=me.fullName||me.username;
+}).catch(()=>{});
 $('#saveBtn').onclick=saveDocument;
 $('#searchDocs').addEventListener('input',loadDocuments);
 $('#filterType').addEventListener('change',loadDocuments);
