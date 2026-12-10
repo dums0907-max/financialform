@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in · Financial Forms Management</title>
+    <link rel="stylesheet" href="/css/login.css" />
+  </head>
+  <body>
+    <main class="login-card">
+      <img class="login-logo" src="/images/logo.png" alt="Financial Forms System logo" />
+      <h1>FINCORE</h1>
+      <p class="login-sub">Management System</p>
+
+      <form id="loginForm" novalidate>
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus />
+
+        <label for="password">Password</label>
+        <div class="password-row">
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <button type="button" id="togglePassword" class="ghost" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+
+        <p id="loginError" class="login-error" role="alert" aria-live="assertive" hidden></p>
+
+        <button id="loginBtn" class="login-submit" type="submit">Sign in</button>
+      </form>
+      <p class="login-foot">Need an account? Ask your administrator.</p>
+    </main>
+
+    <script>
+      const form = document.getElementById('loginForm');
+      const errorBox = document.getElementById('loginError');
+      const button = document.getElementById('loginBtn');
+      const passwordInput = document.getElementById('password');
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = !message;
+      }
+
+      document.getElementById('togglePassword').addEventListener('click', (event) => {
+        const show = passwordInput.type === 'password';
+        passwordInput.type = show ? 'text' : 'password';
+        event.currentTarget.textContent = show ? 'Hide' : 'Show';
+        event.currentTarget.setAttribute('aria-pressed', String(show));
+        event.currentTarget.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+
+      // Already signed in? Go straight to the app.
+      fetch('/api/me', { cache: 'no-store' })
+        .then((response) => { if (response.ok) location.replace('/'); })
+        .catch(() => {});
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        showError('');
+        const username = form.username.value.trim();
+        const password = form.password.value;
+        if (!username || !password) return showError('Enter your username and password.');
+
+        button.disabled = true;
+        button.textContent = 'Signing in…';
+        try {
+          const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) return location.replace('/');
+          form.password.value = '';
+          form.password.focus();
+          showError(data.message || 'Could not sign in. Please try again.');
+        } catch {
+          showError('Could not reach the server. Check your connection and try again.');
+        }
+        button.disabled = false;
+        button.textContent = 'Sign in';
+      });
+    </script>
+  </body>
+</html>
