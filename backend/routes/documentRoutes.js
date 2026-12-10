@@ -1,6 +1,7 @@
 const express = require('express');
 const { rpc } = require('../config/database');
 const { validateDocument, isAllowedStatus, statusesThatCanMoveTo } = require('../documentValidation');
+const { searchDocuments } = require('../documentSearch');
 const router = express.Router();
 
 const allowed = new Set([
@@ -75,10 +76,11 @@ router.get('/', async (req, res) => {
     const { q = '', formType = '', status = '' } = req.query;
     if (formType && !allowed.has(formType)) return res.status(400).json({ message: 'Invalid form type.' });
     if (status && !isAllowedStatus(status)) return res.status(400).json({ message: 'Invalid document status.' });
+    // The text search is done here (not in SQL) so "dv 3" / "DV-003" style queries work.
     const rows = await rpc('ffs_list_documents', {
-      p_form_types: formTypes, p_q: q ? String(q) : null, p_form_type: formType || null, p_status: status || null
+      p_form_types: formTypes, p_q: null, p_form_type: formType || null, p_status: status || null
     });
-    res.json(rows || []);
+    res.json(searchDocuments(rows || [], String(q)));
   } catch (error) { sendError(res, error); }
 });
 
