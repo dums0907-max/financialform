@@ -9,7 +9,9 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "create-user": "node scripts/manage-users.js create",
+    "users": "node scripts/manage-users.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
